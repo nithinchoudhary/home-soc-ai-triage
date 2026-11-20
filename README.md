@@ -7,7 +7,7 @@ enriches alerts, and a local LLM that writes triage summaries sent to my phone.
 **Status:** In progress (Phase 0: setup)
 
 ## Planned architecture
-(diagram coming soon)
+![Architecture](docs/architecture.png)
 
 ## Progress
 - [x] Repo and workspace
