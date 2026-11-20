@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Secrets: never commit these
+.env
+*.key
+*.pem
+
+# Local data
+*.db
+*.sqlite3
+
+# Mac junk
+.DS_Store
