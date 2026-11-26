@@ -12,7 +12,7 @@ enriches alerts, and a local LLM that writes triage summaries sent to my phone.
 ## Progress
 - [x] Repo and workspace
 - [x] Wazuh server
-- [ ] Endpoint monitoring
+- [x] Endpoint monitoring
 - [ ] Attack simulation
 - [ ] Detection rules
 - [ ] Python pipeline

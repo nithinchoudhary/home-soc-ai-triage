@@ -35,3 +35,17 @@
 - A dashboard error can mean the database behind it is down
 - A VM must be running before SSH works
 - A fixed IP stops agents from losing the server
+
+## 26 Nov 2026 - Phase 2: Lenovo into Wazuh
+
+Installed Sysmon on the Lenovo (SwiftOnSecurity config), turned on PowerShell logging, and installed the Wazuh agent (lenovo-win). I also edited ossec.conf so it reads the Sysmon and PowerShell logs.
+
+Two things went wrong. Event Viewer made it look like Sysmon wasn't recording, but Get-WinEvent in PowerShell showed whoami, ping and notepad were all logged. Then Wazuh said "No results" because the date range had the same start and end time. Setting it to the last 24 hours gave me 77 hits.
+
+Learned:
+- PowerShell only reads logging settings when it starts.
+- Wazuh only stores events that match a rule.
+- whoami and ping trigger "Discovery activity executed" because attackers use them too.
+- If a search is empty, check the time range first.
+
+To look into: the level 6 "Executable dropped in Windows root folder" alert.
