@@ -49,3 +49,35 @@ Learned:
 - If a search is empty, check the time range first.
 
 To look into: the level 6 "Executable dropped in Windows root folder" alert.
+
+## 28 Nov 2026 - Phase 3 (part 1): Windows attack VM
+
+Built a Windows 11 ARM64 VM in UTM (win11-attack-target) to use as the attack target, so the Lenovo stays untouched. Network is set to Shared so my home network can't reach it, but it can still talk to the Wazuh VM. I installed the UTM guest tools, then Sysmon (Sysmon64a for ARM), PowerShell logging and the Wazuh agent. Wazuh now shows its events (532 hits).
+
+Problems:
+- Windows setup started again after the first install because I pressed a key at "Press any key to boot from CD". Removing the ISO drive fixed it.
+- Wazuh's vulnerability database (queue/vd) had grown to 14 GB, so I turned that feature off in ossec.conf. I don't need it for this project.
+- The Sysmon service on ARM is called Sysmon64a, not Sysmon64.
+- Copy/paste from Mac to the VM only worked after I checked the clipboard setting in UTM.
+
+Learned:
+- Check the service name with Get-Service Sysmon* instead of assuming.
+- Clipboard sharing links the Mac and the VM, so I'll switch it off before running attacks.
+
+Next: install Atomic Red Team and run the first technique.
+
+Triage: level 15 alert "Executable file dropped in folder commonly used by malware" (rule 92213)
+- Evidence: file __PSScriptPolicyTest_*.ps1 in the user Temp folder, created by C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe, no command line or odd parent
+- Verdict: false positive (PowerShell's own script policy check)
+- Why it matters: level 15 would flood any alert threshold, so I need to tune it out
+- Action: write an exception rule in Phase 4
+
+Triage: three alerts about "executable dropped" turned out to be normal Windows activity
+- Level 15 (rule 92213): PowerShell's own script policy test file in Temp. False positive.
+- Level 6 (rule 92217): Edge component updater unpacking into SystemTemp. False positive.
+- Level 6 (rule 92217): Windows Update (svchost.exe) delivering a Defender definition update (AM_Delta_Patch). False positive.
+- Lesson: file-drop rules are noisy on a fresh Windows install. When I tune them in Phase 4, I should exclude by parent program AND path, not switch the rules off, or real malware dropped in the same places would slip through.
+
+Technique: Create Account: Local Account, T1136.001
+In plain words: attacker creates a new user account on the machine so they can get back in later (persistence)
+Test number and what it did: 4, creates a user named T1136.001_CMD with net user /add
