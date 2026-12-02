@@ -28,3 +28,20 @@ Gaps: no rule recognises scheduled-task persistence; T1087 label is wrong; no Se
 False positives: the 23:06 "Software protection service" row is Windows housekeeping, not the test.
 Cleaned up: yes.
 Learned: Wazuh sees the command but not what it means. A custom rule on "schtasks /create" would label it T1053.005 and raise the level.
+
+## T1547.001 Registry Run Keys (Atomic test 1: "Reg Key Run")
+Plain words: attacker adds their program to Windows' auto-start list so it launches at every login (persistence).
+What ran: REG ADD HKCU\...\Run /V "Atomic Red Team" (deleted by cleanup).
+
+| Source | rule.description | Level | MITRE shown |
+|---|---|---|---|
+| Sysmon | Registry entry to be executed on next logon | 6 | T1547.001 |
+| Sysmon | Windows command prompt started (REG ADD) | 4 | T1059.003 |
+| Sysmon | Value added to registry key has Ba... (full title: ____) | 10 | T1027 + ? |
+| Sysmon | Windows command prompt started (REG DELETE, cleanup) | 4 | T1059.003 |
+
+Result: detected, and Wazuh named the right technique (T1547.001).
+Gaps: severity only 6; a harmless value triggered a level 10 "obfuscation" rule (possible false positive, to review).
+Not part of the test: level 12 "Application Compatibility Database" row at 23:29:10 (investigating).
+Cleaned up: yes.
+Learned: Wazuh's registry rule recognised the persistence itself, unlike the scheduled task and account tests where only generic command rules fired.
