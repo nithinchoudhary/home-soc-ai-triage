@@ -13,7 +13,7 @@ enriches alerts, and a local LLM that writes triage summaries sent to my phone.
 - [x] Repo and workspace
 - [x] Wazuh server
 - [x] Endpoint monitoring
-- [ ] Attack simulation
+- [x] Attack simulation
 - [ ] Detection rules
 - [ ] Python pipeline
 - [ ] AI triage
