@@ -94,3 +94,17 @@ MITRE technique shown: T1059.001
 False positive: level 15 "Executable file dropped..." (PowerShell's own script policy test file, same as earlier)
 Cleaned up? Nothing to clean
 What I learned: Wazuh caught the PowerShell trick at a high level with the right label, but every PowerShell start also triggers a level 15 false positive, which would flood any alert threshold.
+
+Debugging rule 100100: the rule is in local_rules.xml, the manager restarted after the edit (checked with stat and systemctl show), and the config test shows no errors, yet the level 15 alert still fires. So the conditions don't match the event. Next: read the real rule 92213.
+
+Rule 100100 didn't work at first. Cause: Windows paths in Wazuh events contain doubled backslashes (C:\\Windows\\...), and my pattern used a single "." between folder names, so it never matched. Wazuh's own rule uses \\\\ for this. Fix: .{1,4} between folder names.
+How I found it: confirmed the rule was in the file, the manager restarted after the edit, and the config test was clean, then read the real rule 92213 and compared its patterns with the real event.
+Lesson: always compare a rule's patterns against the real alert's raw field values.
+
+## 3 Dec 2026 - Phase 4: my first custom rule
+
+Wazuh raised a level 15 alert every time PowerShell started, because PowerShell writes a test file called __PSScriptPolicyTest_something.ps1 into Temp. I wrote rule 100100 to ignore that file, but only when the program is the real powershell.exe.
+
+It didn't work the first time. I checked the rule was in the file, that the manager restarted after the edit, and that the config test was clean. Then I read Wazuh's own rule 92213 and saw it matches Windows paths with doubled backslashes (C:\\Windows\\...). My pattern had a single character between folder names, so it never matched. Changing it to .{1,4} fixed it.
+
+Lesson: compare the rule's patterns with the real alert's raw field values before blaming the manager.
