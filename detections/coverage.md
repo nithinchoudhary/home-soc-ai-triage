@@ -45,3 +45,13 @@ Gaps: severity only 6; a harmless value triggered a level 10 "obfuscation" rule 
 Not part of the test: level 12 "Application Compatibility Database" row at 23:29:10 (investigating).
 Cleaned up: yes.
 Learned: Wazuh's registry rule recognised the persistence itself, unlike the scheduled task and account tests where only generic command rules fired.
+
+## Phase 3 summary
+
+| Technique | Best Wazuh detection | Level | MITRE label right? | Gap |
+|---|---|---|---|---|
+| T1087.001 Account discovery | Discovery activity executed | 3-4 | Close (T1087) | Low severity |
+| T1136.001 Create local account | Security log: User account enabled or created | 8 | Close (T1098) | Sysmon rule generic (3); label not exact |
+| T1053.005 Scheduled task | Generic command-shell rules | 3-4 | No (T1059.003 / T1087) | No scheduled-task persistence rule |
+| T1547.001 Registry Run key | Registry entry to be executed on next logon | 6 | Yes | Severity modest |
+| T1059.001 PowerShell (encoded command) | Powershell.exe spawned a powershell process | 12 | Yes | Level 15 false positive on every PowerShell start |

@@ -78,6 +78,19 @@ Triage: three alerts about "executable dropped" turned out to be normal Windows 
 - Level 6 (rule 92217): Windows Update (svchost.exe) delivering a Defender definition update (AM_Delta_Patch). False positive.
 - Lesson: file-drop rules are noisy on a fresh Windows install. When I tune them in Phase 4, I should exclude by parent program AND path, not switch the rules off, or real malware dropped in the same places would slip through.
 
+## 01 Dec 2026
 Technique: Create Account: Local Account, T1136.001
 In plain words: attacker creates a new user account on the machine so they can get back in later (persistence)
 Test number and what it did: 4, creates a user named T1136.001_CMD with net user /add
+
+## 03 Dec 2026
+Technique: PowerShell, T1059.001
+What I ran: powershell.exe -NoProfile -EncodedCommand <coded text> (prints a friendly message)
+Why not an Atomic test: most T1059.001 tests download real attack tools; I used a harmless hand-made version
+Did Wazuh raise an alert? Yes
+rule.description: Powershell.exe spawned a powershell process
+rule.level: 12
+MITRE technique shown: T1059.001
+False positive: level 15 "Executable file dropped..." (PowerShell's own script policy test file, same as earlier)
+Cleaned up? Nothing to clean
+What I learned: Wazuh caught the PowerShell trick at a high level with the right label, but every PowerShell start also triggers a level 15 false positive, which would flood any alert threshold.
