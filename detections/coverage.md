@@ -28,6 +28,9 @@ Gaps: no rule recognises scheduled-task persistence; T1087 label is wrong; no Se
 False positives: the 23:06 "Software protection service" row is Windows housekeeping, not the test.
 Cleaned up: yes.
 Learned: Wazuh sees the command but not what it means. A custom rule on "schtasks /create" would label it T1053.005 and raise the level.
+**Phase 4 update (5 Dec 2026):** custom rule 100110 now detects this. Test run: `schtasks /create` through `cmd /c` gave one level 3 alert from 92032 and one level 8 alert from 100110, labelled T1053.005.
+Limitation: 100110 is a child of 92032. In my tests, 92032 fired when `schtasks` ran through `cmd.exe`, but not when typed straight into PowerShell, so a PowerShell-only launch may not be detected. Possible future work: a separate rule on the Sysmon process-creation event for `schtasks.exe`.
+
 
 ## T1547.001 Registry Run Keys (Atomic test 1: "Reg Key Run")
 Plain words: attacker adds their program to Windows' auto-start list so it launches at every login (persistence).
@@ -46,12 +49,13 @@ Not part of the test: level 12 "Application Compatibility Database" row at 23:29
 Cleaned up: yes.
 Learned: Wazuh's registry rule recognised the persistence itself, unlike the scheduled task and account tests where only generic command rules fired.
 
-## Phase 3 summary
+## Detection coverage summary (Phase 3 baseline, updated in Phase 4)
 
 | Technique | Best Wazuh detection | Level | MITRE label right? | Gap |
 |---|---|---|---|---|
 | T1087.001 Account discovery | Discovery activity executed | 3-4 | Close (T1087) | Low severity |
 | T1136.001 Create local account | Security log: User account enabled or created | 8 | Close (T1098) | Sysmon rule generic (3); label not exact |
-| T1053.005 Scheduled task | Generic command-shell rules | 3-4 | No (T1059.003 / T1087) | No scheduled-task persistence rule |
+| T1053.005 Scheduled task | Custom rule 100110 (Phase 4) | 8 | Yes | Depends on parent 92032, which fires via cmd.exe; direct PowerShell launch may be missed |
 | T1547.001 Registry Run key | Registry entry to be executed on next logon | 6 | Yes | Severity modest |
-| T1059.001 PowerShell (encoded command) | Powershell.exe spawned a powershell process | 12 | Yes | Level 15 false positive on every PowerShell start |
+| T1059.001 PowerShell (encoded command) | Powershell.exe spawned a powershell process | 12 | Yes | Level 15 false positive fixed by custom rule 100100 (Phase 4) |
+

@@ -107,4 +107,19 @@ Wazuh raised a level 15 alert every time PowerShell started, because PowerShell 
 
 It didn't work the first time. I checked the rule was in the file, that the manager restarted after the edit, and that the config test was clean. Then I read Wazuh's own rule 92213 and saw it matches Windows paths with doubled backslashes (C:\\Windows\\...). My pattern had a single character between folder names, so it never matched. Changing it to .{1,4} fixed it.
 
+Result: worked. After the fix, PowerShell starting no longer raised the level 15 alert, and the config test and manager restart were clean.
 Lesson: compare the rule's patterns with the real alert's raw field values before blaming the manager.
+
+## 5 Dec 2026 - Phase 4, rule 2: scheduled task creation (rule 100110)
+
+Gap from Phase 3: `schtasks /create` only got "Suspicious Windows cmd shell execution" (level 3) labelled T1087.
+
+Fix: custom rule 100110, child of 92032, matches `schtasks.exe` with `/create`, level 8, MITRE T1053.005.
+
+Why level 8: legitimate software creates scheduled tasks too, so 15 would be noisy.
+
+Result: worked. The rule itself was correct. My first tests never triggered it because I ran `schtasks` directly in PowerShell, and the parent rule 92032 did not fire. Running the same command through `cmd /c` produced one 92032 alert and one 100110 alert at level 8. A temporary test rule (100119, same parent) stayed at 0 hits because Wazuh stops at the first matching child rule, and 100110 comes first. I removed the test rule afterwards and kept a backup (.bak4).
+
+Lesson: when a child rule never fires, first check that its parent fires on the same test event.
+
+Known limitation: because the rule depends on 92032, a `schtasks` launched straight from PowerShell may not be detected.
