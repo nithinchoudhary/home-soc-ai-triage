@@ -1,0 +1,10 @@
+<group name="local,sysmon,persistence,">
+  <rule id="100120" level="10">
+    <if_sid>92039</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\suser\s.+\s/add\b</field>
+    <description>Local user account created with net.exe (possible persistence)</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+  </rule>
+</group>

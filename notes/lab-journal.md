@@ -123,3 +123,17 @@ Result: worked. The rule itself was correct. My first tests never triggered it b
 Lesson: when a child rule never fires, first check that its parent fires on the same test event.
 
 Known limitation: because the rule depends on 92032, a `schtasks` launched straight from PowerShell may not be detected.
+
+## 5 Dec 2026 - Phase 4, rule 3: local account creation (rule 100120)
+
+Gap from Phase 3: `net user /add` only got generic Sysmon alerts (level 3, labelled T1087 and T1059.003). The Windows Security log alert (rule 60109, level 8) caught the account creation but labelled it T1098.
+
+What I did first: this time I ran the test before writing the rule. I created two fake accounts, one through `cmd /c` and one typed directly in PowerShell, and read the real alerts. Both produced rule 92039 on `net1.exe` with the full command line, so I used 92039 as the parent. Unlike rule 2, this works whichever way `net` was launched.
+
+Fix: custom rule 100120, child of 92039, matches `user ... /add` in the command line, level 10, MITRE T1136.001. I chose level 10 because creating an account from the command line is more suspicious than the generic level 8 Security log alert, and it is the level my pipeline will pick up in Phase 5.
+
+Result: worked. Both test accounts raised one 100120 alert each. The `/delete` cleanup commands raised no 100120 alert, so the rule does not fire on the wrong command. Test accounts were deleted and a backup of the rules file was saved (.bak5).
+
+Lesson: reading the real alerts first and choosing the parent rule from them made this rule work on the first try.
+
+Known limitations: (1) it only sees `net user /add`, not the PowerShell `New-LocalUser` cmdlet, although the Security log rule 60109 would still catch that; (2) an administrator creating a user the legitimate way would also trigger it, so it needs review; (3) the alert stores the full command line, including the password typed on it, which matters for log privacy and for the AI step in Phase 6.
