@@ -137,3 +137,19 @@ Result: worked. Both test accounts raised one 100120 alert each. The `/delete` c
 Lesson: reading the real alerts first and choosing the parent rule from them made this rule work on the first try.
 
 Known limitations: (1) it only sees `net user /add`, not the PowerShell `New-LocalUser` cmdlet, although the Security log rule 60109 would still catch that; (2) an administrator creating a user the legitimate way would also trigger it, so it needs review; (3) the alert stores the full command line, including the password typed on it, which matters for log privacy and for the AI step in Phase 6.
+
+## 6 Dec 2026 - Phase 4 summary: detection engineering
+
+| Rule | What it does | Level | MITRE | Result |
+|---|---|---|---|---|
+| 100100 | Silences PowerShell's own `__PSScriptPolicyTest_` file (false positive) | 0 | n/a | Worked |
+| 100110 | Detects `schtasks /create` | 8 | T1053.005 | Worked, but only via cmd.exe |
+| 100120 | Detects `net user ... /add` | 10 | T1136.001 | Worked, direct and via cmd.exe |
+
+What I learned:
+1. Compare a rule's patterns with the real alert's raw field values before blaming the manager (rule 1: doubled backslashes).
+2. If a child rule never fires, check that its parent fires on the same test event (rule 2).
+3. Run the test and read the real alerts first, then pick the parent rule (rule 3).
+4. Test the negative case too: the `/delete` commands must not trigger the rule.
+
+Known gaps for later: a PowerShell-only `schtasks` launch (rule 2), the `New-LocalUser` cmdlet (rule 3), and passwords stored in command lines in the alert text.
