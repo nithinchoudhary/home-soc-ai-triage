@@ -233,3 +233,4 @@ __marimo__/
 
 # Mac junk
 .DS_Store
+.vscode/
