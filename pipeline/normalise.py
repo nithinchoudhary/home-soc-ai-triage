@@ -40,6 +40,7 @@ def normalise(alert):
     rule = alert.get("rule", {})
     agent = alert.get("agent", {})
     ev = alert.get("data", {}).get("win", {}).get("eventdata", {})
+    system = alert.get("data", {}).get("win", {}).get("system", {})
 
     mitre = rule.get("mitre", {}).get("id", [])
     if isinstance(mitre, str):
@@ -64,4 +65,8 @@ def normalise(alert):
         "sha256": hashes.get("sha256"),
         "md5": hashes.get("md5"),
         "ips": ips,
+        "event_id": system.get("eventID"),
+        "target_filename": ev.get("targetFilename"),
+        "script_path": ev.get("path"),
+        "script_text": mask_secrets(ev.get("scriptBlockText")),
     }
