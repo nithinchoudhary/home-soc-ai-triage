@@ -7,6 +7,7 @@ from pipeline.enrich import enrich
 from pipeline.fetch import MIN_LEVEL, fetch_alerts
 from pipeline.normalise import normalise
 from pipeline.score import score
+from pipeline.triage import triage
 
 POLL_SECONDS = 30
 BASELINE_KEY = "__baseline_done__"  # a marker row: "the first-run baseline happened"
@@ -36,7 +37,10 @@ def handle_alert(raw, db):
     )
     for reason in result["reasons"]:
         log.info("    - %s", reason)
-    # Phase 6 (AI triage) and Phase 7 (Telegram) will plug in here.
+    note, source = triage(alert)
+    log.info("    AI note (%s): technique %s, confidence %s", source, note["likely_technique"], note["confidence"])
+    log.info("    AI summary: %s", note["summary"])
+    # Phase 7 (Telegram) will plug in here.
     mark_seen(raw["_id"], db)  # only after everything above succeeded
 
 

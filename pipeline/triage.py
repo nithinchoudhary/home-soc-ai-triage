@@ -118,6 +118,8 @@ def triage(alert):
                 if ids:
                     # Wazuh's rule mapping is trusted; the AI's guess is not.
                     note["likely_technique"] = ", ".join(ids)
+                else:
+                    note["likely_technique"] = "unknown (no MITRE ID from Wazuh)"
                 return note, "ai"
             logging.warning("AI reply failed validation (attempt %s)", attempt)
         except Exception as e:
