@@ -34,3 +34,12 @@ def mark_seen(alert_id, db_path=DEFAULT_DB):
                 "INSERT OR IGNORE INTO seen (alert_id) VALUES (?)",
                 (alert_id,),
             )
+
+def mark_many_seen(alert_ids, db_path=DEFAULT_DB):
+    """Mark many alert IDs as processed in one go."""
+    with closing(_connect(db_path)) as conn:
+        with conn:
+            conn.executemany(
+                "INSERT OR IGNORE INTO seen (alert_id) VALUES (?)",
+                [(alert_id,) for alert_id in alert_ids],
+            )
