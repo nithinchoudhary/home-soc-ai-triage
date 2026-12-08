@@ -61,3 +61,29 @@ Learned: Wazuh's registry rule recognised the persistence itself, unlike the sch
 | T1547.001 Registry Run key | Registry entry to be executed on next logon | 6 | Yes | Severity modest |
 | T1059.001 PowerShell (encoded command) | Powershell.exe spawned a powershell process | 12 | Yes | Level 15 false positive fixed by custom rule 100100 (Phase 4) |
 
+## Detection coverage summary (Phase 3 baseline, updated in Phases 4 and 5)
+
+| Technique | Best Wazuh detection | Level | MITRE label right? | Gap |
+|---|---|---|---|---|
+| T1087.001 Account discovery | Discovery activity executed | 3-4 | Close (T1087) | Low severity |
+| T1136.001 Create local account | Custom rule 100120 (Phase 4) | 10 | Yes | Does not cover `New-LocalUser`; Security log rule 60109 (level 8, T1098) is the fallback |
+| T1053.005 Scheduled task | Custom rule 100110 (Phase 4) | 8 | Yes | Depends on parent 92032, which fires via cmd.exe; direct PowerShell launch may be missed |
+| T1547.001 Registry Run key | Registry entry to be executed on next logon | 6 | Yes | Severity modest |
+| T1059.001 PowerShell (encoded command) | Powershell.exe spawned a powershell process | 12 | Yes | Level 15 false positive from PowerShell's own policy-test file fixed by custom rule 100100 (Phase 4, rule 92213); the same file also triggered rule 92205, fixed by custom rule 100101 (Phase 5, live test pending) |
+
+## Tuning rules (false-positive reduction)
+
+These rules do not detect attacks. They silence known-benign alerts (level 0), each as narrowly as possible.
+
+| Rule ID | Silences child of | What it matches | Evidence | Trade-off | Status |
+|---|---|---|---|---|---|
+| 100100 | 92213 | PowerShell writing `__PSScriptPolicyTest_` files | Seen on the Windows VM, tested live 3 Dec | File-name pattern not anchored (weakness found 8 Dec) | Deployed |
+| 100101 | 92205 | PowerShell policy-test file directly in `C:\Windows\SystemTemp` (exact name shape) | 145 of 155 stored alerts matched; look-alikes rejected | A file with the same name shape from PowerShell would be hidden | Deployed [FILL IN date]; live test pending |
+| 100130 | 61618 | svchost from the System32 path, standard service account, plain `-k` command line | 94 of 94 stored alerts matched; look-alikes rejected | A real attack abusing genuine svchost launched this exact way would be hidden | Deployed [FILL IN date]; live test pending |
+| 100131 | 61634 | `backgroundTaskHost.exe` from System32 with a plain `-ServerName:` command line | 12 of 12 stored alerts matched; look-alikes rejected | No account condition (it differs per machine), so an admin-planted file of that name and command line would be hidden | Deployed [FILL IN date]; live test pending |
+
+### Known gaps in noise handling
+- Rule 92213: Disk Cleanup (`cleanmgr.exe`) and module-install files still alert. Not tuned.
+- Cause of the unknown parent process in Sysmon events for service launches is not yet determined.
+- Rule 100100 should be tightened with an anchored file-name pattern.
+- Wazuh labels rules 61618 and 61634 as T1055 (process injection). The alerts I examined were normal Windows programs, so that label is misleading for them.

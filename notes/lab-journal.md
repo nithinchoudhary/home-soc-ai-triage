@@ -153,3 +153,73 @@ What I learned:
 4. Test the negative case too: the `/delete` commands must not trigger the rule.
 
 Known gaps for later: a PowerShell-only `schtasks` launch (rule 2), the `New-LocalUser` cmdlet (rule 3), and passwords stored in command lines in the alert text.
+
+## 6 Dec 2026 - Phase 5 setup: environment, fetch and normalise
+
+**Goal:** start the Python pipeline (fetch, normalise, dedupe, enrich, score).
+
+**What I did**
+- Fixed `.gitignore`. My `echo ".vscode/" >> .gitignore` joined onto the last line (`.DS_Store.vscode/`) because the file had no final newline, so neither pattern worked. I split them onto two lines in VS Code.
+- Created `.env` from `.env.example`, after confirming with `git check-ignore -v .env` that git ignores it. Added `MIN_LEVEL=8` so my level 8 scheduled-task rule (100110) is not filtered out.
+- Wrote `fetch_alerts` (pipeline/fetch.py). It worked first time.
+- Wrote `normalise` (pipeline/normalise.py). It flattens each alert and masks passwords in command lines. Tested on a fake alert, then on real data: 2 of 2 rule 100120 alerts had the password masked.
+
+**What broke**
+- `curl` to the indexer on port 9200 failed in 92 ms ("couldn't connect"). The fast failure meant the VM was reachable but nothing accepted the connection from outside. `ss -tlnp` showed the indexer listens only on 127.0.0.1 inside the VM.
+- Fix: an SSH tunnel (`ssh -N -L 9200:127.0.0.1:9200 ...`). The pipeline talks to `https://localhost:9200` and the indexer stays closed to the rest of my network.
+
+**Lessons**
+1. A quick "connection refused" and a long timeout mean different things (nothing listening versus something blocking).
+2. Prefer an SSH tunnel over opening a port when a service only needs to be reached by me.
+3. Alerts contain typed passwords in command lines, so masking has to happen in `normalise`, before any AI, message or file sees them. Masking is best effort, so I still check files and screenshots by hand before publishing.
+
+## 7 Dec 2026 - Phase 5: dedupe, enrichment and scoring
+
+**What I did**
+- `dedupe.py`: a SQLite file of alert IDs already handled. Design choice: mark an alert as seen only after it is fully processed, so a crash causes a retry and not a lost alert.
+- Created free VirusTotal and AbuseIPDB keys, stored only in `.env`. Both returned HTTP 200.
+- `enrich.py`: cache in SQLite, a 16-second delay between VirusTotal calls (free tier limit), private IPs skipped, and errors returned instead of crashing.
+- `score.py`: an explainable points system (rule level, MITRE mapping, persistence-type techniques, VirusTotal, AbuseIPDB) that returns a priority and the reasons. Severity lives in code, not in the AI.
+- Tested with 4 invented alerts (HIGH, HIGH, LOW, CRITICAL, all as expected).
+
+**What broke and what I fixed**
+- `load_dotenv()` failed with an `AssertionError` when I ran code pasted into the terminal, because there was no calling file. Fix: `load_dotenv(".env")`. It works normally inside my pipeline files.
+- VirusTotal results showed `malicious 0, suspicious 0, harmless 0`, which looked like "no data". VirusTotal puts most clean files in a fourth bucket, `undetected` (59 for my test hash). I added it.
+
+**Findings**
+- Reputation lookups say "clean" for legitimate programs (for example `backgroundTaskHost.exe`). Hash reputation alone cannot judge a trusted program used suspiciously, which is why context matters.
+- Scoring 200 real alerts gave 124 HIGH, 67 MEDIUM and 9 LOW. That many HIGH alerts makes the label useless, so I investigated the noisiest rules before changing any numbers.
+
+## 8 Dec 2026 - Investigating noisy rules and writing tuning rules
+
+**Goal:** find out whether the most frequent alerts are real detections or false positives, and fix the false positives narrowly.
+
+**Method:** counted alerts per rule, then looked at days, programs, folders and file names (never at command lines). I could not remember what I ran on which day, so I used the data. Alert times are UTC and Melbourne is 11 hours ahead, so daily counts can differ from my journal dates by a day.
+
+**Findings (711 alerts at level 8 and above)**
+- **Rule 61618 (svchost "suspicious process", 94 alerts):** it fires on every svchost launch unless Wazuh's child rule 61619 sees `services.exe` as the parent. For these launches Sysmon logged `ParentImage` as `-` and the parent GUID as all zeros (parent unknown), so 61619 could not match. All 94 were ordinary service launches (`-k <group>`) under the standard service accounts. Why Sysmon lost the parent is **not determined**. My guess (the parent started before Sysmon tracked it) is unverified. **[FILL IN if you investigate further]**
+- **Rule 61634 (12 alerts):** the rule matches the text `taskhost.exe`, which is also inside `backgroundTaskHost.exe`. All 12 were that normal Windows Store-app helper. Its sibling 61635 needs a known parent, so it failed for the same reason.
+- **Rule 92205 (155 alerts):** its pattern `Windows\(system|syswow64|temp)` is a prefix match, so `C:\Windows\SystemTemp` matches too. 145 alerts were PowerShell's own `__PSScriptPolicyTest_*.ps1` file. My rule 100100 only covers rule 92213, so it did not help here.
+- **Rule 92213 (136 alerts):** mostly `DismHost.exe` written by `cleanmgr.exe` (Windows Disk Cleanup, on the Lenovo) plus module files that look like the PowerShell YAML module, which Atomic Red Team uses (not confirmed). Not tuned.
+- I found a weakness in my own rule 100100: its file-name pattern is not anchored, so any file with that text in its name would be silenced.
+
+**What I did**
+- Wrote three narrow level-0 rules: 100101 (92205 policy-test files), 100130 (61618 svchost) and 100131 (61634 backgroundTaskHost). Each is anchored and combines several conditions (full path, account, command-line shape).
+- Tested the patterns in Python against all stored alerts: 100130 silenced 94 of 94, 100131 silenced 12 of 12, and 100101 silenced 145 of 155 (the other 10 are `.dll` and `.cmdline` files I left alone on purpose). Nine look-alike negative tests all behaved as expected (wrong folder, extra command, wrong extension, subfolder).
+- Deployed on the Wazuh VM: backed up `local_rules.xml` (`.bak6`), checked the IDs were free, appended the rules, ran `wazuh-analysisd -t` (exit code 0), then restarted the manager (active). Deploy time: **[FILL IN, Melbourne time]**.
+
+**Not yet proven:** both Windows machines are switched off, so I have not seen the new rules work live. Pending test:
+1. Start the Windows VM, confirm the agent is Active, and wait about 10 minutes.
+2. Check that no new 61618, 61634 or 92205 alerts of the silenced kinds appear after the deploy time.
+3. Run one Atomic test (`net user /add`) and confirm rule 100120 still fires.
+
+**Result:** **[FILL IN after the live test]**
+
+**Lessons**
+1. Read the parent rule and the real field values before blaming a rule. Silencing rules that depend on a field fail quietly when the field is empty.
+2. Test a tuning rule against stored alerts, including look-alikes that must not match.
+3. Every silencing rule hides something. Keep it as narrow as the evidence allows and write down the trade-off.
+4. Back up, check the syntax and only then restart.
+5. Write down the time and the command for every test. I could not explain days of alerts from memory.
+
+**Known gaps for later:** why Sysmon records unknown parents, the 92213 noise (Disk Cleanup, YAML module), tightening rule 100100, and the Lenovo's normal activity filling the alert stream.
