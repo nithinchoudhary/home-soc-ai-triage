@@ -1,0 +1,20 @@
+<!--
+  Rule 100130 (level 0): tuning for rule 61618 (svchost.exe "suspicious process").
+  Why: 61618 fires on every svchost launch unless child rule 61619 sees
+  services.exe as the parent. On win11-attack-target, Sysmon logs these launches
+  with ParentImage "-" (parent unknown), so 61619 never matches.
+  Silences ONLY: svchost from the real System32 path, run by a standard service
+  account, with a plain "-k group" command line (optional -p and -s service).
+  Trade-off: a real attack abusing a genuine svchost started exactly this way
+  would also be hidden.
+  Status: DRAFT, not deployed.
+-->
+<group name="local,sysmon,tuning,">
+  <rule id="100130" level="0">
+    <if_sid>61618</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^C:.{1,4}Windows.{1,4}System32.{1,4}svchost\.exe$</field>
+    <field name="win.eventdata.user" type="pcre2">^NT AUTHORITY.{1,4}(SYSTEM|LOCAL SERVICE|NETWORK SERVICE)$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^C:.{1,4}Windows.{1,4}System32.{1,4}svchost\.exe\s+-k\s+\S+(\s+-p)?(\s+-s\s+\S+)?\s*$</field>
+    <description>Ignore normal svchost service launches (parent unknown in Sysmon data)</description>
+  </rule>
+</group>

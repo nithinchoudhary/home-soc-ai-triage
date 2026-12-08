@@ -1,0 +1,17 @@
+<!--
+  Rule 100101 (level 0): tuning for rule 92205.
+  Why: 92205 matches "Windows\system" as a prefix, so C:\Windows\SystemTemp is
+  caught. PowerShell writes its own policy-test file there every time it starts.
+  Silences ONLY: PowerShell writing __PSScriptPolicyTest_ files (8 characters,
+  a dot, 3 characters, .ps1) directly inside C:\Windows\SystemTemp.
+  Left alone on purpose: .dll and .cmdline files in subfolders.
+  Status: DRAFT, not deployed.
+-->
+<group name="local,sysmon,tuning,">
+  <rule id="100101" level="0">
+    <if_sid>92205</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)^C:.{1,4}Windows.{1,4}SystemTemp.{1,4}__PSScriptPolicyTest_[a-z0-9]{8}\.[a-z0-9]{3}\.ps1$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)WindowsPowerShell.{1,4}v1\.0.{1,4}powershell\.exe$</field>
+    <description>Ignore PowerShell's own script policy test file in SystemTemp</description>
+  </rule>
+</group>

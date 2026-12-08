@@ -1,0 +1,21 @@
+<!--
+  Rule 100131 (level 0): tuning for rule 61634 ("taskhost.exe" suspicious process).
+  Why: 61634 matches the text "taskhost.exe", which also appears inside
+  "backgroundTaskHost.exe". All 12 observed alerts are that normal Windows
+  Store-app helper. Its sibling child rule 61635 needs a known parent, but Sysmon
+  logged the parent as "-" (unknown), so 61635 never matches.
+  Silences ONLY: backgroundTaskHost.exe run from C:\Windows\System32 with a plain
+  "-ServerName:<name>" command line.
+  Trade-off: no user condition, because the account name differs per machine.
+  An attacker with admin rights could drop a file with this name into System32
+  and run it with this command line, and it would be hidden.
+  Status: DRAFT, not deployed.
+-->
+<group name="local,sysmon,tuning,">
+  <rule id="100131" level="0">
+    <if_sid>61634</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^C:.{1,4}Windows.{1,4}System32.{1,4}backgroundTaskHost\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^\\{0,2}"C:.{1,4}Windows.{1,4}System32.{1,4}backgroundTaskHost\.exe\\{0,2}"\s+-ServerName:[A-Za-z0-9._]+\s*$</field>
+    <description>Ignore normal backgroundTaskHost.exe launches (parent unknown in Sysmon data)</description>
+  </rule>
+</group>
