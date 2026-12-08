@@ -15,6 +15,7 @@ SYSTEM_PROMPT = (
     "(a list of strings), confidence (low, medium or high), "
     "uncertainties (a list of strings). Do not invent facts. "
     "If information is missing, list it under uncertainties. "
+    "likely_technique must be a single string, not a list. "
     "Do not decide severity or priority."
 )
 
@@ -113,6 +114,10 @@ def triage(alert):
         try:
             note = validate_note(ask_ollama(alert))
             if note:
+                ids = alert.get("mitre_ids") or []
+                if ids:
+                    # Wazuh's rule mapping is trusted; the AI's guess is not.
+                    note["likely_technique"] = ", ".join(ids)
                 return note, "ai"
             logging.warning("AI reply failed validation (attempt %s)", attempt)
         except Exception as e:
