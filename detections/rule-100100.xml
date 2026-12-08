@@ -1,0 +1,15 @@
+<!--
+  Rule 100100 (level 0): silences PowerShell's own script-policy test file.
+  Child of rule 92213. Level 0 means matched, but do not alert.
+  Known gap: it does not cover rule 92205, which fires on the same test
+  files when they are written under C:\Windows\SystemTemp.
+  Known weakness: the filename pattern is not anchored.
+-->
+<group name="local,sysmon,tuning,">
+  <rule id="100100" level="0">
+    <if_sid>92213</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">__PSScriptPolicyTest_</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)WindowsPowerShell.{1,4}v1\.0.{1,4}powershell\.exe$</field>
+    <description>Ignore PowerShell's own script policy test file (false positive of rule 92213)</description>
+  </rule>
+</group>
