@@ -6,12 +6,14 @@ from pipeline.dedupe import DEFAULT_DB, already_seen, mark_many_seen, mark_seen
 from pipeline.enrich import enrich
 from pipeline.fetch import MIN_LEVEL, fetch_alerts
 from pipeline.normalise import normalise
+from pipeline.notify import format_message, send_telegram
 from pipeline.score import score
 from pipeline.triage import triage
 
 POLL_SECONDS = 30
 PRIORITY_ORDER = ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
 AI_MIN_PRIORITY = "MEDIUM"  # alerts below this priority get no AI note
+TELEGRAM_MIN_PRIORITY = "HIGH"  # only this priority and above is sent to my phone
 BASELINE_KEY = "__baseline_done__"  # a marker row: "the first-run baseline happened"
 
 log = logging.getLogger("soc")
@@ -39,13 +41,18 @@ def handle_alert(raw, db):
     )
     for reason in result["reasons"]:
         log.info("    - %s", reason)
+    note = None  # stays None when the AI is skipped
     if PRIORITY_ORDER.index(result["priority"]) >= PRIORITY_ORDER.index(AI_MIN_PRIORITY):
         note, source = triage(alert)
         log.info("    AI note (%s): technique %s, confidence %s", source, note["likely_technique"], note["confidence"])
         log.info("    AI summary: %s", note["summary"])
     else:
         log.info("    AI skipped (priority below %s)", AI_MIN_PRIORITY)
-    # Phase 7 (Telegram) will plug in here.
+    if PRIORITY_ORDER.index(result["priority"]) >= PRIORITY_ORDER.index(TELEGRAM_MIN_PRIORITY):
+        if send_telegram(format_message(alert, result["priority"], note)):
+            log.info("    Telegram message sent")
+        else:
+            log.warning("    Telegram message NOT sent (see warning above)")
     mark_seen(raw["_id"], db)  # only after everything above succeeded
 
 
