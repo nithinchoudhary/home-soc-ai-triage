@@ -78,9 +78,9 @@ These rules do not detect attacks. They silence known-benign alerts (level 0), e
 | Rule ID | Silences child of | What it matches | Evidence | Trade-off | Status |
 |---|---|---|---|---|---|
 | 100100 | 92213 | PowerShell writing `__PSScriptPolicyTest_` files | Seen on the Windows VM, tested live 3 Dec | File-name pattern not anchored (weakness found 8 Dec) | Deployed |
-| 100101 | 92205 | PowerShell policy-test file directly in `C:\Windows\SystemTemp` (exact name shape) | 145 of 155 stored alerts matched; look-alikes rejected | A file with the same name shape from PowerShell would be hidden | Deployed [FILL IN date]; live test pending |
-| 100130 | 61618 | svchost from the System32 path, standard service account, plain `-k` command line | 94 of 94 stored alerts matched; look-alikes rejected | A real attack abusing genuine svchost launched this exact way would be hidden | Deployed [FILL IN date]; live test pending |
-| 100131 | 61634 | `backgroundTaskHost.exe` from System32 with a plain `-ServerName:` command line | 12 of 12 stored alerts matched; look-alikes rejected | No account condition (it differs per machine), so an admin-planted file of that name and command line would be hidden | Deployed [FILL IN date]; live test pending |
+| 100101 | 92205 | PowerShell policy-test file directly in `C:\Windows\SystemTemp` (exact name shape) | 145 of 155 stored alerts matched; look-alikes rejected | A file with the same name shape from PowerShell would be hidden | Deployed 2026-12-08 15:29 Melbourne; live test pending |
+| 100130 | 61618 | svchost from the System32 path, standard service account, plain `-k` command line | 94 of 94 stored alerts matched; look-alikes rejected | A real attack abusing genuine svchost launched this exact way would be hidden | Deployed 2026-12-08 15:29 Melbourne; live test pending |
+| 100131 | 61634 | `backgroundTaskHost.exe` from System32 with a plain `-ServerName:` command line | 12 of 12 stored alerts matched; look-alikes rejected | No account condition (it differs per machine), so an admin-planted file of that name and command line would be hidden | Deployed 2026-12-08 15:29 Melbourne; live test pending |
 
 ### Known gaps in noise handling
 - Rule 92213: Disk Cleanup (`cleanmgr.exe`) and module-install files still alert. Not tuned.

@@ -206,7 +206,7 @@ Known gaps for later: a PowerShell-only `schtasks` launch (rule 2), the `New-Loc
 **What I did**
 - Wrote three narrow level-0 rules: 100101 (92205 policy-test files), 100130 (61618 svchost) and 100131 (61634 backgroundTaskHost). Each is anchored and combines several conditions (full path, account, command-line shape).
 - Tested the patterns in Python against all stored alerts: 100130 silenced 94 of 94, 100131 silenced 12 of 12, and 100101 silenced 145 of 155 (the other 10 are `.dll` and `.cmdline` files I left alone on purpose). Nine look-alike negative tests all behaved as expected (wrong folder, extra command, wrong extension, subfolder).
-- Deployed on the Wazuh VM: backed up `local_rules.xml` (`.bak6`), checked the IDs were free, appended the rules, ran `wazuh-analysisd -t` (exit code 0), then restarted the manager (active). Deploy time: **[FILL IN, Melbourne time]**.
+- Deployed on the Wazuh VM: backed up `local_rules.xml` (`.bak6`), checked the IDs were free, appended the rules, ran `wazuh-analysisd -t` (exit code 0), then restarted the manager (active). Deploy time: **2026-12-08 15:29 Melbourne time (04:29 UTC)**.
 
 **Not yet proven:** both Windows machines are switched off, so I have not seen the new rules work live. Pending test:
 1. Start the Windows VM, confirm the agent is Active, and wait about 10 minutes.
