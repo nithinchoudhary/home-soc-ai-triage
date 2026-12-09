@@ -39,12 +39,12 @@ def handle_alert(raw, db):
     )
     for reason in result["reasons"]:
         log.info("    - %s", reason)
-        if PRIORITY_ORDER.index(result["priority"]) >= PRIORITY_ORDER.index(AI_MIN_PRIORITY):
-            note, source = triage(alert)
-            log.info("    AI note (%s): technique %s, confidence %s", source, note["likely_technique"], note["confidence"])
-            log.info("    AI summary: %s", note["summary"])
-        else:
-            log.info("    AI skipped (priority below %s)", AI_MIN_PRIORITY)
+    if PRIORITY_ORDER.index(result["priority"]) >= PRIORITY_ORDER.index(AI_MIN_PRIORITY):
+        note, source = triage(alert)
+        log.info("    AI note (%s): technique %s, confidence %s", source, note["likely_technique"], note["confidence"])
+        log.info("    AI summary: %s", note["summary"])
+    else:
+        log.info("    AI skipped (priority below %s)", AI_MIN_PRIORITY)
     # Phase 7 (Telegram) will plug in here.
     mark_seen(raw["_id"], db)  # only after everything above succeeded
 
