@@ -5,7 +5,7 @@ MAX_CMD_LEN = 500
 # Best-effort rules for hiding passwords in command lines.
 MASK_RULES = [
     # net user <name> <password> /add
-    (re.compile(r'(?i)(\bnet1?\s+user\s+\S+\s+)("[^"]*"|\S+)(?=\s+/add)'),
+    (re.compile(r'(?i)(\bnet1?(?:\.exe)?\\?"?\s+user\s+\S+\s+)("[^"]*"|\S+)(?=\s+/add)'),
      r'\1<masked>'),
     # password=..., -Password ..., pwd: ...
     (re.compile(r'(?i)(\b(?:password|passwd|pwd)\b\s*[=:]?\s*)'
