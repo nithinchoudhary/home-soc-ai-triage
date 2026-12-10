@@ -77,3 +77,17 @@ alert, not to decide its technique or severity.
   technique fix.
 - Alerts with no MITRE ID still rely on the AI's own technique guess,
   which this test shows is unreliable.
+
+## Small triage comparison (4 alerts)
+
+I ran the AI on 4 saved lab alerts (rules 92058, 92205, 61634, 61618) and compared its notes with my own triage. All four of my triage notes were written with AI help (see limits), so this is a demo, not a measurement.
+
+- Technique: correct in 4 of 4, but only because the code copies the MITRE ID from Wazuh. The model's own guess was unreliable in earlier tests.
+- Unsupported or wrong details: 4 of 4 notes had at least one. Examples: "unknown process" for a known Windows tool, "executable file" for a .cmdline text file, "modified command line" when nothing was modified, "suspicious" for a normal service command.
+- Tone: all four notes sounded alarming and mostly repeated the rule description. My own reading of each alert was "probably benign".
+- Next steps: all four were generic ("investigate...").
+- Takeaway: the AI helps with summarising and wording, but cannot be trusted for severity or verdicts. That is why priority is scored in code and AI output is advice only.
+
+Limits: only 4 alerts, my reference notes were written with AI help, one model (llama3.1:8b), no second-model comparison (future work).
+
+Masking note: during testing, a typed password slipped through unmasked in one field of one alert. I fixed the masking code and retested. Masking is best-effort only.
