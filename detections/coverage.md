@@ -12,8 +12,11 @@ Gaps: the Sysmon rule is generic and low severity; the Security rule is labelled
 False positives: none seen.
 Cleaned up: yes.
 Learned: Windows' own Security log recognises account creation better than the command-line rules, so I need both log sources enabled.
+
 **Phase 4 update (5 Dec 2026):** custom rule 100120 now detects this. It fired for `net user /add` both through `cmd /c` and typed directly in PowerShell (level 10, T1136.001), and did not fire for `net user /delete`. The Security log alert (60109, level 8) still fires alongside it.
 Limitation: does not cover the PowerShell `New-LocalUser` cmdlet; the Security log rule is the fallback for that.
+
+**Live test update (10 Dec 2026):** Atomic T1136.001 test 4 (`net user /add NAME PASS`) alerted only through the built-in rule 92040. My rule 100120 stayed silent, which was a real gap with two causes: its pattern needed another word between `user` and `/add`, and it was a sibling of 92040, which took the event first. I fixed the pattern (11:36 Melbourne), made 100120 a child of 92040 and raised it to level 12 (11:48), then found this could break the `/add`-at-the-end form it caught on 5 Dec, so it now has both parents, 92039 and 92040 (11:55). Final retest: both command forms fired 100120 (HIGH) and reached my phone. The sibling-rule explanation fits the evidence but I did not prove it with wazuh-logtest.
 
 ## T1053.005 Scheduled Task (Atomic test: "Scheduled task Local")
 Plain words: attacker sets a timer so their program runs again later or at startup (persistence).
@@ -56,7 +59,7 @@ Learned: Wazuh's registry rule recognised the persistence itself, unlike the sch
 | Technique | Best Wazuh detection | Level | MITRE label right? | Gap |
 |---|---|---|---|---|
 | T1087.001 Account discovery | Discovery activity executed | 3-4 | Close (T1087) | Low severity |
-| T1136.001 Create local account | Custom rule 100120 (Phase 4) | 10 | Yes | Does not cover `New-LocalUser`; Security log rule 60109 (level 8, T1098) is the fallback |
+| T1136.001 Create local account | Custom rule 100120 (Phase 4, retuned after live test) | 12 | Yes | Does not cover `New-LocalUser`; Security log rule 60109 (level 8, T1098) is the fallback |
 | T1053.005 Scheduled task | Custom rule 100110 (Phase 4) | 8 | Yes | Depends on parent 92032, which fires via cmd.exe; direct PowerShell launch may be missed |
 | T1547.001 Registry Run key | Registry entry to be executed on next logon | 6 | Yes | Severity modest |
 | T1059.001 PowerShell (encoded command) | Powershell.exe spawned a powershell process | 12 | Yes | Level 15 false positive fixed by custom rule 100100 (Phase 4) |
@@ -66,7 +69,7 @@ Learned: Wazuh's registry rule recognised the persistence itself, unlike the sch
 | Technique | Best Wazuh detection | Level | MITRE label right? | Gap |
 |---|---|---|---|---|
 | T1087.001 Account discovery | Discovery activity executed | 3-4 | Close (T1087) | Low severity |
-| T1136.001 Create local account | Custom rule 100120 (Phase 4) | 10 | Yes | Does not cover `New-LocalUser`; Security log rule 60109 (level 8, T1098) is the fallback |
+| T1136.001 Create local account | Custom rule 100120 (Phase 4, retuned after live test) | 12 | Yes | Does not cover `New-LocalUser`; Security log rule 60109 (level 8, T1098) is the fallback |
 | T1053.005 Scheduled task | Custom rule 100110 (Phase 4) | 8 | Yes | Depends on parent 92032, which fires via cmd.exe; direct PowerShell launch may be missed |
 | T1547.001 Registry Run key | Registry entry to be executed on next logon | 6 | Yes | Severity modest |
 | T1059.001 PowerShell (encoded command) | Powershell.exe spawned a powershell process | 12 | Yes | Level 15 false positive from PowerShell's own policy-test file fixed by custom rule 100100 (Phase 4, rule 92213); the same file also triggered rule 92205, fixed by custom rule 100101 (Phase 5, live test pending) |

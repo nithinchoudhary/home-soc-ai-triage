@@ -1,7 +1,18 @@
+<!--
+  Rule 100120: local user account created with net.exe (T1136.001).
+  Changes after live testing on 2026-12-10:
+  1. Pattern: "/add" can come straight after "user" (net user /add NAME PASS)
+     or at the end (net user NAME PASS /add). The old pattern only matched the end.
+  2. Parent: the built-in rule 92040 is a sibling of this rule and took the event
+     first, so this rule never ran. It is now a child of 92040, and also of 92039
+     so the "/add at the end" form (which 92040 does not match) still works.
+  3. Level raised from 10 to 12 so it is not a downgrade from 92040 (level 12).
+  Known limit: does not cover New-LocalUser in PowerShell.
+-->
 <group name="local,sysmon,persistence,">
-  <rule id="100120" level="10">
-    <if_sid>92039</if_sid>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\suser\s.+\s/add\b</field>
+  <rule id="100120" level="12">
+    <if_sid>92039,92040</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\suser\s(?:.+\s)?/add\b</field>
     <description>Local user account created with net.exe (possible persistence)</description>
     <mitre>
       <id>T1136.001</id>

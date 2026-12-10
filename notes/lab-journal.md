@@ -213,7 +213,7 @@ Known gaps for later: a PowerShell-only `schtasks` launch (rule 2), the `New-Loc
 2. Check that no new 61618, 61634 or 92205 alerts of the silenced kinds appear after the deploy time.
 3. Run one Atomic test (`net user /add`) and confirm rule 100120 still fires.
 
-**Result:** **[FILL IN after the live test]**
+**Result:** Live test passed on 2026-12-10. After retuning, rule 100120 fired (HIGH) for both command forms and the alert reached my iPhone via Telegram. Rules 61618, 61634 and 92205 stayed quiet after the deploy apart from one look-alike event (see the quiet-period entry). See the live test entry below for the gap I found and fixed.
 
 **Lessons**
 1. Read the parent rule and the real field values before blaming a rule. Silencing rules that depend on a field fail quietly when the field is empty.
@@ -223,3 +223,19 @@ Known gaps for later: a PowerShell-only `schtasks` launch (rule 2), the `New-Loc
 5. Write down the time and the command for every test. I could not explain days of alerts from memory.
 
 **Known gaps for later:** why Sysmon records unknown parents, the 92213 noise (Disk Cleanup, YAML module), tightening rule 100100, and the Lenovo's normal activity filling the alert stream.
+
+### Live check, quiet period
+
+- Agent 002 was Active again after I fixed the server IP in ossec.conf (the VM's IP had changed).
+- Since the rules went live, 0 alerts from rules 61618, 61634 or 92205 appeared after 05:00 UTC on 8 Dec, while the agent sent 155 alerts in 15 minutes.
+- 2 alerts from rule 92205 appeared at 04:55 UTC on 8 Dec (one event, logged twice). They were a random-named .dll and .cmdline file, probably PowerShell compile temp files (unconfirmed). This is a different shape from the file rule 100101 hides, so alerting was correct.
+
+### Live test: rule 100120 (net user /add), gap found and fixed
+
+- Ran Atomic T1136.001 test 4 on the Windows VM. The built-in rule 92040 alerted, but my custom rule 100120 did not fire. That was a real detection gap.
+- Cause 1: my pattern needed another word between "user" and "/add", but this command puts /add straight after "user". Fixed the pattern (rule file changed 2026-12-10 11:36 Melbourne). Retest: still no alert.
+- Cause 2: 100120 and the built-in 92040 were siblings under the same parent (92039). Wazuh gave the event to 92040 first, so mine never ran. I believe this is why, and the retest supports it, but I did not prove it with wazuh-logtest. First fix: made 100120 a child of 92040 and raised it to level 12 (changed 2026-12-10 11:48 Melbourne). Atomic test 4 then fired 100120.
+- Regression risk found: my 5 Dec notes showed 100120 already caught the form with /add at the end, which 92040 does not match. Moving 100120 under 92040 only could have broken that. Second fix: 100120 now has both parents (if_sid 92039,92040) (changed 2026-12-10 11:55 Melbourne).
+- Final retest, both command forms: Atomic test 4 (/add straight after "user") and a hand-typed command with /add at the end both fired 100120 (HIGH), the AI note was written, and the Telegram message reached my iPhone. Cleanup was run each time, and rule 60111 confirmed the account deletion.
+- Side finding: the Atomic framework itself triggers rule 91822 (HIGH) several times, which sent repeated phone messages. A limitation to document, with a possible rate limit as future work.
+- Side finding: the AI summary for rule 92040 added the word "suspicious", which we never gave it. Another example of why AI output is advice only.
